@@ -1,0 +1,9 @@
+# CPU smoke test of the whole pipeline with a tiny fake model and fake data (seconds, no GPU).
+# First build the fake GroundCheck folder:  python tests/toy_data.py runs/_toy_groundcheck
+run_name: toy_smoke
+groundcheck_root: runs/_toy_groundcheck
+model: {adapter: toy}
+train: {datasets: [SLAKE], epochs: 6, lr: 0.01, grad_accum: 4, warmup_ratio: 0.0, schedule: constant, seed: 0}
+checkpoints: {log_points: 5, val_examples: 10}
+probe: {datasets: [SLAKE], splits: [cal, test], variants: [original, swap_image]}
+analysis: {confident_threshold: 0.8, bootstrap: 200}

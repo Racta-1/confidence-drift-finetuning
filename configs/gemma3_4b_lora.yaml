@@ -1,0 +1,54 @@
+# RQ1 second backbone: Gemma-3-4B (the general base of MedGemma-4B) fine-tuned with LoRA on SLAKE + VQA-RAD training splits.
+# Same model, revision and prompt wording as GroundCheck's configs/gemma3_4b.yaml,
+# so step 0 reproduces GroundCheck's base-model numbers on the probe questions.
+run_name: gemma3_4b_lora_slake_vqarad
+groundcheck_root: ../evidence-grounded-confidence   # relative to this repository
+
+model:
+  adapter: hf
+  model_id: google/gemma-3-4b-it
+  revision: 093f9f388b31de276ce2de164bdc2081324b9767
+  dtype: bf16
+  device: cuda              # one GPU; pick it with CUDA_VISIBLE_DEVICES
+  max_image_side: 1024
+
+train:
+  datasets: [SLAKE, VQA-RAD]   # official training splits; suite images are excluded (code/02_build_train.py)
+  epochs: 3
+  lr: 1.0e-4
+  schedule: cosine           # cosine | linear | constant
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  grad_accum: 16             # batch size 1, so 16 questions per optimizer step
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  seed: 0
+  log_every: 10
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    # language-model attention and MLP layers only; the vision encoder stays frozen
+    target_modules: '.*(language_model|text_model)\..*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$'
+
+checkpoints:
+  log_points: 12             # log-spaced steps between 1 and the last step (dense early)
+  every_epoch: true          # plus the end of every epoch
+  extra_steps: []
+  val_examples: 200          # SLAKE validation questions scored at every checkpoint (loss only)
+
+probe:
+  datasets: [SLAKE, VQA-RAD, PathVQA, MedXpertQA-MM]   # first two in-domain, last two out-of-domain
+  splits: [cal, test]        # cal = refit Platt scaling per checkpoint; test = measure reliability
+  limit_per_dataset: 500
+  seed: ftdrift-probe
+  variants: [original]       # add swap_image, mask_region, remove_text to track evidence dependence (RQ2 link)
+  verbalized: false          # true adds verbalized confidence (one extra generation per question)
+  consistency_k: 0           # >0 adds sampling consistency (k extra generations per question)
+  temperature: 1.0
+  max_new_tokens: 24
+
+analysis:
+  confident_threshold: 0.8   # "sure" = confidence >= this, for case categories and transitions
+  bootstrap: 1000
+  eval_split: test
