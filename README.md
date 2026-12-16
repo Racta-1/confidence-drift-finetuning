@@ -25,6 +25,8 @@ Table columns are described in [docs/CODEBOOK.md](docs/CODEBOOK.md).
 
 ## Run it
 
+Full copy-paste guide, including GPU needs, a 20-step trial run and the step-0 check: [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md).
+
 ```bash
 # 0. GroundCheck next to this repo, with its data fetched and suite built
 git clone https://github.com/Racta-1/evidence-grounded-confidence ../evidence-grounded-confidence
@@ -47,7 +49,7 @@ python code/05_analyze.py $C
 python code/06_figures.py $C
 ```
 
-Tip: try `code/04_probe_checkpoints.py $C --steps 0` first and check that its accuracy on the probe questions is close to GroundCheck's `results/qwen2_5_vl_7b/` numbers for the same items.
+Then `python code/07_check_step0.py $C` checks that step 0 reproduces GroundCheck's base-model answers and confidence on the probe questions.
 
 Configs: `configs/qwen2_5_vl_7b_lora.yaml` (main), `configs/gemma3_4b_lora.yaml` (Gemma-3-4B is the general base of MedGemma-4B, so your own fine-tune can be set beside Google's medical one), `configs/toy_smoke.yaml` (CPU check).
 
